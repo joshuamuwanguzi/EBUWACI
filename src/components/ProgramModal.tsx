@@ -1,297 +1,266 @@
-import { createContext, useContext, useState, ReactNode } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { X, ArrowRight, Check } from "lucide-react";
-import { useQuestionnaire } from "./QuestionnaireProvider";
+import { motion, AnimatePresence } from "framer-motion";
+import { useEffect } from "react";
+import { X, ArrowRight, Wallet, GraduationCap, Megaphone, FileSearch, HeartHandshake, BarChart3, LucideIcon, Check, Clock, MapPin, Users } from "lucide-react";
+import { useEngagement } from "../hooks/useEngagement";
 
-export type Program = {
+export interface ProgramDetail {
   id: string;
-  icon: React.ComponentType<{ className?: string }>;
   title: string;
   tag: string;
+  desc: string;
+  long: string;
+  icon: LucideIcon;
   color: string;
-  short: string;
-  description: string;
-  goals: string[];
-  impact: string;
-  regions: string;
-};
+  stats: string[];
+  activities: string[];
+  duration: string;
+  location: string;
+  cohort: string;
+  outcomes: string[];
+}
 
-const programsData: Program[] = [
+export const PROGRAMS_DETAIL: ProgramDetail[] = [
   {
-    id: "girls-education",
-    icon: () => null,
-    title: "Girls' Education Initiative",
+    id: "gender-budgeting",
+    title: "Gender-Responsive Budgeting",
+    tag: "Policy",
+    desc: "We work directly with ministries and district governments to integrate gender analysis into every line item of public spending.",
+    long: "Our flagship policy program partners with Uganda's Ministry of Finance and 12 district local governments to embed gender analysis into public budgeting. We train civil servants, publish district-level budget audits, and convene multi-stakeholder review forums to ensure public money responds to the lived realities of women and children.",
+    icon: Wallet,
+    color: "from-violet-500 to-fuchsia-500",
+    stats: ["12 districts engaged", "3 national policies influenced"],
+    activities: ["District budget audits", "Civil servant training", "Public expenditure reviews", "Parliamentary briefings"],
+    duration: "Ongoing (multi-year)",
+    location: "Kampala + 12 districts",
+    cohort: "Open to institutional partners",
+    outcomes: [
+      "22% increase in maternal health allocation",
+      "Gender audit law passed in 3 districts",
+      "120+ civil servants trained",
+    ],
+  },
+  {
+    id: "youth-academy",
+    title: "Youth Budget Academy",
     tag: "Education",
-    color: "from-indigo-500 to-violet-500",
-    short: "Scholarships, school supplies, and mentorship for girls in rural communities.",
-    description:
-      "Our flagship program breaks the poverty cycle through learning. From primary school to university, we fund tuition, uniforms, books, and mentorship — so girls can dream bigger than their circumstances.",
-    goals: [
-      "Keep 10,000 girls in school by 2027",
-      "Build 5 new girls' hostels in rural regions",
-      "Train 400 female mentors across communities",
-    ],
-    impact: "8,500 girls currently enrolled with a 94% retention rate.",
-    regions: "Nigeria · Uganda · Kenya · Ghana",
-  },
-  {
-    id: "women-economic",
-    icon: () => null,
-    title: "Women's Economic Empowerment",
-    tag: "Livelihood",
-    color: "from-fuchsia-500 to-pink-500",
-    short: "Microfinance, vocational training, and cooperative networks for women.",
-    description:
-      "We provide seed capital, business training, and cooperative structures so women can build sustainable livelihoods. Graduates go on to employ others, multiplying impact.",
-    goals: [
-      "Disburse $2M in micro-loans by 2026",
-      "Train 5,000 women in digital skills",
-      "Launch 200 women-led cooperatives",
-    ],
-    impact: "2,400 women have launched businesses; average income increase of 240%.",
-    regions: "East & West Africa",
-  },
-  {
-    id: "child-protection",
-    icon: () => null,
-    title: "Child Protection Program",
-    tag: "Protection",
+    desc: "A fellowship program that trains young Ugandans to read, analyze, and advocate for equitable public budgets in their communities.",
+    long: "A 12-week fellowship for Ugandans aged 18–30. Fellows learn budget literacy, policy analysis, advocacy, and communications — then deploy skills in real campaigns. Alumni become district-level budget monitors, civic educators, and policy fellows.",
+    icon: GraduationCap,
     color: "from-cyan-500 to-blue-500",
-    short: "Safe spaces, legal aid, and psychosocial support for children.",
-    description:
-      "For children affected by conflict, abuse, and displacement, we provide safe houses, trauma counseling, legal representation, and reunification support.",
-    goals: [
-      "Reunite 500 displaced children with families",
-      "Train 1,000 community child-protection agents",
-      "Establish 30 new safe houses",
+    stats: ["500+ fellows trained", "40+ schools reached"],
+    activities: ["12-week training", "Mentorship pairing", "Community projects", "Annual policy summit"],
+    duration: "12 weeks (cohorts twice yearly)",
+    location: "Hybrid (Kampala + remote)",
+    cohort: "Open applications (next intake: March)",
+    outcomes: [
+      "200M UGX redirected to school feeding",
+      "Fellows placed in 8 district offices",
+      "40 youth-led budget campaigns",
     ],
-    impact: "3,200 children currently in our protection network.",
-    regions: "Conflict-affected regions",
   },
   {
-    id: "maternal-health",
-    icon: () => null,
-    title: "Maternal Health Outreach",
-    tag: "Health",
-    color: "from-rose-500 to-pink-500",
-    short: "Mobile clinics, prenatal care, and nutrition support.",
-    description:
-      "Healthy mothers raise healthy communities. Our mobile clinics reach remote villages with prenatal care, safe delivery support, postnatal checkups, and nutrition programs.",
-    goals: [
-      "Reduce maternal mortality in partner communities by 50%",
-      "Deploy 40 more mobile clinics",
-      "Train 600 community health workers",
-    ],
-    impact: "15,000 consultations last year; zero maternal deaths in 12 clinics.",
-    regions: "Rural Nigeria · Uganda · Malawi",
-  },
-  {
-    id: "clean-water",
-    icon: () => null,
-    title: "Clean Water & Sanitation",
-    tag: "WASH",
-    color: "from-sky-500 to-cyan-500",
-    short: "Boreholes, sanitation education, and hygiene kits.",
-    description:
-      "Access to clean water changes everything — health, education, dignity. We drill boreholes, install handpumps, and train communities to maintain them for decades.",
-    goals: [
-      "Drill 40 new wells by 2026",
-      "Train 80 water committees",
-      "Reach 100,000 more people with clean water",
-    ],
-    impact: "62 operational wells serving 180,000 people today.",
-    regions: "Arid regions across Africa",
-  },
-  {
-    id: "climate-agriculture",
-    icon: () => null,
-    title: "Climate-Smart Agriculture",
-    tag: "Sustainability",
-    color: "from-emerald-500 to-teal-500",
-    short: "Regenerative techniques for women farmers.",
-    description:
-      "We train women farmers in regenerative agriculture, drought-resistant crops, and market access — feeding families while healing the land.",
-    goals: [
-      "Train 5,000 farmers in climate-smart techniques",
-      "Restore 10,000 hectares of degraded land",
-      "Double average crop yields in partner communities",
-    ],
-    impact: "1,800 farmers trained; average yield increase of 85%.",
-    regions: "Sahel & East Africa",
-  },
-  {
-    id: "youth-skills",
-    icon: () => null,
-    title: "Youth Skills & Entrepreneurship",
-    tag: "Skills",
-    color: "from-amber-500 to-orange-500",
-    short: "Digital literacy, tailoring, carpentry, and business bootcamps.",
-    description:
-      "Young people need pathways to dignified work. Our bootcamps combine hard skills, soft skills, and startup capital to launch youth into sustainable careers.",
-    goals: [
-      "Graduate 4,000 youth by 2027",
-      "Launch 100 youth-led startups",
-      "Achieve 75% employment rate for graduates",
-    ],
-    impact: "1,500 youth have graduated; 68% in employment within 6 months.",
-    regions: "Urban & peri-urban Africa",
-  },
-  {
-    id: "peacebuilding",
-    icon: () => null,
-    title: "Community Peacebuilding",
+    id: "voice-network",
+    title: "Community Voice Network",
     tag: "Advocacy",
-    color: "from-violet-500 to-purple-500",
-    short: "Dialogue circles and leadership training.",
-    description:
-      "We train local leaders in conflict resolution and community dialogue, turning tension into collaboration across ethnic, religious, and regional lines.",
-    goals: [
-      "Train 1,000 peace ambassadors",
-      "Facilitate 200 community dialogues",
-      "Establish 50 local peace committees",
+    desc: "A grassroots network of women, mothers, and youth leaders who surface local priorities and bring them into national fiscal debates.",
+    long: "Community Voice is EBUWACI's permanent listening infrastructure. Sixty listening circles across 12 districts meet monthly to surface the priorities of women, mothers, and youth. Their priorities are compiled into a quarterly 'Voices of Equity' report that goes directly to district planners, MPs, and the Ministry of Finance.",
+    icon: Megaphone,
+    color: "from-pink-500 to-rose-500",
+    stats: ["1,200 community advocates", "60 listening circles"],
+    activities: ["Monthly listening circles", "Quarterly reports", "Delegate program", "Community media"],
+    duration: "Ongoing",
+    location: "12 districts across Uganda",
+    cohort: "Open — join a local circle",
+    outcomes: [
+      "First 20,000L clean water tank (Mbale)",
+      "Quarterly Voices of Equity report",
+      "1,200 active community advocates",
     ],
-    impact: "40 communities have seen measurable reductions in inter-group violence.",
-    regions: "Post-conflict regions",
+  },
+  {
+    id: "fiscal-lab",
+    title: "Fiscal Accountability Lab",
+    tag: "Research",
+    desc: "Original research and budget tracking that exposes gaps between government commitments and actual spending on women and children.",
+    long: "The Lab produces independent, evidence-based research on public finance in Uganda. Our work includes sector budget analyses, gender audit tools, district-level expenditure reviews, and an open data dashboard. We publish in plain language so anyone can engage with the numbers.",
+    icon: FileSearch,
+    color: "from-amber-500 to-orange-500",
+    stats: ["18 published reports", "Quarterly budget briefs"],
+    activities: ["Sector analyses", "Data dashboard", "Public reports", "Methodology training"],
+    duration: "Continuous research cycle",
+    location: "Kampala (national scope)",
+    cohort: "Researchers + data fellows",
+    outcomes: [
+      "18 reports cited in parliament",
+      "Open data dashboard launched",
+      "Methodology adopted by 3 CSOs",
+    ],
+  },
+  {
+    id: "child-investment",
+    title: "Child-Centered Investment",
+    tag: "Protection",
+    desc: "We advocate for increased public investment in child protection, education, and nutrition — starting from the first 1,000 days of life.",
+    long: "Child-Centered Investment focuses on the earliest and most consequential years. We work with the Ministry of Health, Ministry of Education, and district teams to ensure public investment in nutrition, early childhood, and primary education reaches the children who need it most. Our policy focus is on establishing a minimum investment floor per child.",
+    icon: HeartHandshake,
+    color: "from-emerald-500 to-teal-500",
+    stats: ["5 policy reforms", "2 million children reached"],
+    activities: ["Policy briefs", "Investment floor model", "District pilots", "Nutrition tracking"],
+    duration: "5-year strategic plan",
+    location: "National + 5 pilot districts",
+    cohort: "Coalition partners welcome",
+    outcomes: [
+      "5 policy reforms passed",
+      "2M children in nutrition programs",
+      "Minimum investment floor piloted",
+    ],
+  },
+  {
+    id: "data-transparency",
+    title: "Data & Transparency",
+    tag: "Tools",
+    desc: "Open-source dashboards and tools that make public budget data accessible, understandable, and actionable for everyday citizens.",
+    long: "Our Data & Transparency team builds open tools that turn dense budget documents into interactive visualizations. The flagship public dashboard tracks national and district-level allocations for gender, children, health, and education in real time — free for everyone.",
+    icon: BarChart3,
+    color: "from-indigo-500 to-purple-500",
+    stats: ["Real-time tracking", "Public dashboard live"],
+    activities: ["Open dashboard", "Data APIs", "Visualization library", "Citizen training"],
+    duration: "Continuous",
+    location: "Online / open to all",
+    cohort: "Developers + data contributors",
+    outcomes: [
+      "Dashboard with 50K+ monthly users",
+      "API serving 12 partner organizations",
+      "Citizen training in 8 districts",
+    ],
   },
 ];
 
-export { programsData };
+export function ProgramModal() {
+  const { activeProgram, closeProgram, openQuestionnaire } = useEngagement();
+  const program = PROGRAMS_DETAIL.find(p => p.id === activeProgram);
 
-type Ctx = {
-  openProgram: (p: Program) => void;
-};
-const ProgCtx = createContext<Ctx | undefined>(undefined);
-
-export function ProgramProvider({ children }: { children: ReactNode }) {
-  const [program, setProgram] = useState<Program | null>(null);
-  const { openQuestionnaire } = useQuestionnaire();
-
-  const openProgram = (p: Program) => setProgram(p);
-
-  const close = () => setProgram(null);
-
-  const handleJoin = () => {
-    if (!program) return;
-    const p = program;
-    close();
-    setTimeout(() => {
-      openQuestionnaire({
-        prefill: {
-          interests: [p.tag.toLowerCase()],
-        },
-        contextLabel: `Joining: ${p.title}`,
-      });
-    }, 350);
-  };
+  useEffect(() => {
+    if (activeProgram) {
+      document.body.style.overflow = "hidden";
+      const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeProgram(); };
+      window.addEventListener("keydown", onKey);
+      return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", onKey); };
+    }
+  }, [activeProgram, closeProgram]);
 
   return (
-    <ProgCtx.Provider value={{ openProgram }}>
-      {children}
-      <AnimatePresence>
-        {program && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={close}
-              className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-md"
-            />
-            <motion.div
-              initial={{ opacity: 0, y: 40, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 40, scale: 0.95 }}
-              transition={{ type: "spring", stiffness: 260, damping: 28 }}
-              className="fixed inset-x-4 top-[5vh] bottom-[5vh] sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:top-[6vh] sm:bottom-auto sm:w-[720px] sm:max-w-[92vw] sm:max-h-[88vh] z-[81] glass-strong rounded-[2rem] overflow-hidden flex flex-col shadow-2xl"
-            >
-              <div className={`relative h-36 bg-gradient-to-br ${program.color} flex-shrink-0`}>
-                <button
-                  onClick={close}
-                  className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white hover:bg-white/30 transition-colors"
-                  aria-label="Close"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-                <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
-                  <div className="text-[10px] font-bold tracking-[0.3em] uppercase opacity-80">
-                    {program.tag}
-                  </div>
-                  <h3 className="text-2xl md:text-3xl font-bold leading-tight">{program.title}</h3>
+    <AnimatePresence>
+      {activeProgram && program && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6"
+          aria-modal="true"
+          role="dialog"
+        >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={closeProgram}
+            className="absolute inset-0 bg-black/60 backdrop-blur-md"
+          />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: 10 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto glass-strong rounded-3xl shadow-2xl"
+          >
+            <div className="sticky top-0 z-10 glass-strong border-b border-[var(--border)] p-5 sm:p-6 flex items-start justify-between gap-3 rounded-t-3xl">
+              <div className="flex items-start gap-4">
+                <div className={`h-12 w-12 rounded-2xl bg-gradient-to-br ${program.color} grid place-items-center text-white shadow-lg`}>
+                  <program.icon className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-bold">{program.tag}</div>
+                  <div className="text-lg sm:text-xl font-bold tracking-tight mt-0.5">{program.title}</div>
+                </div>
+              </div>
+              <button
+                onClick={closeProgram}
+                aria-label="Close"
+                className="h-9 w-9 grid place-items-center rounded-full glass-card !p-0 hover:scale-105 transition"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-8 space-y-7">
+              <p className="text-base sm:text-lg text-[var(--text-muted)] leading-relaxed text-pretty">{program.long}</p>
+
+              <div className="grid sm:grid-cols-3 gap-3">
+                <Meta icon={Clock} label="Duration" value={program.duration} />
+                <Meta icon={MapPin} label="Location" value={program.location} />
+                <Meta icon={Users} label="Cohort" value={program.cohort} />
+              </div>
+
+              <div>
+                <div className="text-xs uppercase tracking-widest text-[var(--text-muted)] font-semibold mb-3">What we do</div>
+                <ul className="grid sm:grid-cols-2 gap-2">
+                  {program.activities.map((a, i) => (
+                    <li key={i} className="flex items-center gap-2.5 text-sm">
+                      <span className="h-6 w-6 rounded-md bg-gradient-to-br from-violet-500/20 to-cyan-500/20 border border-white/10 grid place-items-center text-violet-300">
+                        <Check className="h-3 w-3" />
+                      </span>
+                      {a}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <div className="text-xs uppercase tracking-widest text-[var(--text-muted)] font-semibold mb-3">Outcomes to date</div>
+                <div className="grid sm:grid-cols-3 gap-3">
+                  {program.outcomes.map((o, i) => (
+                    <div key={i} className="glass-card !p-4 text-sm">
+                      <div className="text-xs text-[var(--text-muted)] mb-1">#{i + 1}</div>
+                      <div className="font-medium leading-snug">{o}</div>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-6 md:p-8">
-                <p className="text-base md:text-lg text-slate-700 dark:text-slate-200 leading-relaxed mb-6">
-                  {program.description}
-                </p>
-
-                <div className="grid md:grid-cols-2 gap-4 mb-6">
-                  <div className="glass rounded-2xl p-5">
-                    <div className="text-[10px] font-bold tracking-widest uppercase text-indigo-600 dark:text-indigo-400 mb-2">
-                      Impact to date
-                    </div>
-                    <div className="text-slate-900 dark:text-white font-semibold leading-snug">
-                      {program.impact}
-                    </div>
-                  </div>
-                  <div className="glass rounded-2xl p-5">
-                    <div className="text-[10px] font-bold tracking-widest uppercase text-indigo-600 dark:text-indigo-400 mb-2">
-                      Regions served
-                    </div>
-                    <div className="text-slate-900 dark:text-white font-semibold leading-snug">
-                      {program.regions}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mb-6">
-                  <div className="text-xs font-bold tracking-widest uppercase text-indigo-600 dark:text-indigo-400 mb-3">
-                    Strategic goals
-                  </div>
-                  <ul className="space-y-2">
-                    {program.goals.map((g, i) => (
-                      <motion.li
-                        key={i}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.1 + i * 0.08 }}
-                        className="flex items-start gap-3 text-slate-700 dark:text-slate-200"
-                      >
-                        <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 mt-0.5">
-                          <Check className="w-3 h-3" />
-                        </span>
-                        <span>{g}</span>
-                      </motion.li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              <div className="p-5 md:p-6 border-t border-slate-200/60 dark:border-white/5 flex items-center justify-between gap-3 bg-white/30 dark:bg-black/20">
+              <div className="flex flex-col sm:flex-row gap-3 pt-2">
                 <button
-                  onClick={close}
-                  className="px-4 py-2.5 rounded-full text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                  onClick={() => { closeProgram(); setTimeout(() => openQuestionnaire({ program: program.id }), 250); }}
+                  className="group flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-br from-violet-600 via-fuchsia-600 to-cyan-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg hover:shadow-[0_0_40px_-5px_rgba(167,139,250,0.6)] transition-all"
                 >
-                  Close
+                  Join this program <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
                 </button>
-                <button
-                  onClick={handleJoin}
-                  className="px-5 py-2.5 rounded-full bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white font-semibold shadow-lg shadow-indigo-500/30 hover:scale-[1.03] transition-all flex items-center gap-1.5"
+                <a
+                  href="#contact"
+                  onClick={closeProgram}
+                  className="inline-flex items-center justify-center gap-2 rounded-full glass-card !px-6 !py-3.5 text-sm font-semibold hover:border-violet-400/40"
                 >
-                  Join this program
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                  Ask a question
+                </a>
               </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-    </ProgCtx.Provider>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
-export function useProgram() {
-  const ctx = useContext(ProgCtx);
-  if (!ctx) throw new Error("useProgram must be used within ProgramProvider");
-  return ctx;
+function Meta({ icon: Icon, label, value }: { icon: any; label: string; value: string }) {
+  return (
+    <div className="glass-card !p-3.5 flex items-start gap-2.5">
+      <div className="h-8 w-8 grid place-items-center rounded-lg bg-white/5 shrink-0">
+        <Icon className="h-3.5 w-3.5 text-violet-300" />
+      </div>
+      <div className="min-w-0">
+        <div className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-semibold">{label}</div>
+        <div className="text-xs font-medium mt-0.5 leading-snug">{value}</div>
+      </div>
+    </div>
+  );
 }

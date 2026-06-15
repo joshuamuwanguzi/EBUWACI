@@ -1,349 +1,385 @@
-import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
-import { Heart, Sparkles, ArrowRight, ArrowLeft, Check, X, Users, Briefcase } from "lucide-react";
-import { Reveal } from "./ui";
+import { useState, useMemo } from "react";
+import type { ComponentType } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { ArrowRight, ArrowLeft, Sparkles, Heart, Briefcase, PartyPopper, RotateCcw, Check, Megaphone } from "lucide-react";
+import { GlassCard } from "./ui/Glass";
+import { Reveal } from "../hooks/useReveal";
 
-const questions = [
+type Option = { id: string; label: string; desc?: string; icon?: string; score: Record<Personality, number> };
+type Personality = "advocate" | "supporter" | "partner" | "learner";
+
+const QUESTIONS: { q: string; subtitle: string; options: Option[] }[] = [
   {
-    q: "What matters most to you about social impact?",
+    q: "What first drew you to EBUWACI's work?",
+    subtitle: "Help us understand your starting point.",
     options: [
-      { label: "Changing a specific life — a child, a mother", value: "individual" },
-      { label: "Systemic change through policy and advocacy", value: "systemic" },
-      { label: "Hands-on community work", value: "community" },
-      { label: "Scaling solutions through partnership", value: "scale" },
+      { id: "policy", label: "Fiscal policy & budgets", desc: "I'm interested in how money shapes lives", score: { advocate: 3, supporter: 1, partner: 2, learner: 1 }, icon: "📊" },
+      { id: "rights", label: "Women's & children's rights", desc: "I care about equity and dignity", score: { advocate: 2, supporter: 3, partner: 1, learner: 1 }, icon: "💜" },
+      { id: "community", label: "Community & grassroots work", desc: "I want to support local change", score: { advocate: 1, supporter: 2, partner: 3, learner: 1 }, icon: "🤝" },
+      { id: "learn", label: "I'm still learning", desc: "I want to understand more", score: { advocate: 1, supporter: 1, partner: 1, learner: 3 }, icon: "🌱" },
     ],
   },
   {
-    q: "How much time can you offer right now?",
+    q: "How do you prefer to make a difference?",
+    subtitle: "Everyone contributes differently.",
     options: [
-      { label: "A few hours a week", value: "weekly" },
-      { label: "Occasionally when needed", value: "occasional" },
-      { label: "Monthly financial support", value: "monthly" },
-      { label: "Organizational resources", value: "org" },
+      { id: "voice", label: "Speaking up & mobilizing", desc: "Amplify messages, rally others", score: { advocate: 3, supporter: 1, partner: 2, learner: 1 }, icon: "📣" },
+      { id: "fund", label: "Giving resources", desc: "Donate, fundraise, or invest", score: { advocate: 1, supporter: 3, partner: 2, learner: 1 }, icon: "💸" },
+      { id: "build", label: "Building with us", desc: "Co-create programs, lend expertise", score: { advocate: 2, supporter: 1, partner: 3, learner: 1 }, icon: "🛠️" },
+      { id: "explore", label: "Exploring & learning first", desc: "I want to understand before acting", score: { advocate: 1, supporter: 1, partner: 1, learner: 3 }, icon: "🔍" },
     ],
   },
   {
-    q: "Which of these resonates with you?",
+    q: "What outcome matters most to you?",
+    subtitle: "Imagine 5 years from now.",
     options: [
-      { label: "Teaching, mentoring, or coaching", value: "mentor" },
-      { label: "Fundraising and awareness", value: "fundraise" },
-      { label: "Professional skills (legal, medical, tech)", value: "skills" },
-      { label: "Corporate partnership or CSR", value: "corporate" },
+      { id: "policy-change", label: "National policy reformed", desc: "Laws and budgets that protect women & children", score: { advocate: 3, supporter: 2, partner: 2, learner: 1 }, icon: "⚖️" },
+      { id: "voices", label: "Marginalized voices heard", desc: "Communities leading their own change", score: { advocate: 2, supporter: 3, partner: 2, learner: 1 }, icon: "🎤" },
+      { id: "systems", label: "Stronger organizations & networks", desc: "A movement, not just projects", score: { advocate: 2, supporter: 2, partner: 3, learner: 1 }, icon: "🌐" },
+      { id: "knowledge", label: "Shared knowledge & tools", desc: "Open data, public resources", score: { advocate: 1, supporter: 1, partner: 2, learner: 3 }, icon: "📚" },
     ],
   },
   {
-    q: "What's your preferred style of contribution?",
+    q: "How much time can you give each month?",
+    subtitle: "Be honest — every level matters.",
     options: [
-      { label: "In-person fieldwork", value: "field" },
-      { label: "Remote digital support", value: "remote" },
-      { label: "Financial backing", value: "financial" },
-      { label: "Strategic collaboration", value: "strategic" },
+      { id: "1h", label: "Less than 1 hour", desc: "Quick actions, share, sign", score: { advocate: 2, supporter: 3, partner: 1, learner: 3 }, icon: "⏱️" },
+      { id: "few", label: "2–5 hours", desc: "Events, calls, content", score: { advocate: 3, supporter: 2, partner: 2, learner: 2 }, icon: "🕒" },
+      { id: "many", label: "5–15 hours", desc: "Active volunteering", score: { advocate: 2, supporter: 1, partner: 3, learner: 1 }, icon: "⏳" },
+      { id: "deep", label: "15+ hours", desc: "Deep collaboration", score: { advocate: 1, supporter: 1, partner: 3, learner: 1 }, icon: "🌊" },
+    ],
+  },
+  {
+    q: "What's your superpower?",
+    subtitle: "We'll match you to what fits best.",
+    options: [
+      { id: "story", label: "Storytelling & media", desc: "Words, video, design, social", score: { advocate: 3, supporter: 2, partner: 2, learner: 1 }, icon: "✍️" },
+      { id: "numbers", label: "Data & analysis", desc: "Research, finance, evaluation", score: { advocate: 2, supporter: 1, partner: 3, learner: 2 }, icon: "🔢" },
+      { id: "people", label: "People & organizing", desc: "Mobilizing, training, listening", score: { advocate: 2, supporter: 3, partner: 2, learner: 1 }, icon: "🫂" },
+      { id: "curious", label: "Curiosity & learning", desc: "Asking great questions", score: { advocate: 1, supporter: 1, partner: 1, learner: 3 }, icon: "🧠" },
     ],
   },
 ];
 
-type Result = {
+interface ResultType {
   title: string;
-  subtitle: string;
-  icon: React.ComponentType<{ className?: string }>;
-  color: string;
-  actions: { label: string; href: string; variant: "primary" | "secondary" }[];
+  icon: ComponentType<{ className?: string }>;
+  tagline: string;
   description: string;
-};
-
-function getResult(answers: string[]): Result {
-  const score = { volunteer: 0, donor: 0, partner: 0 };
-  answers.forEach((a) => {
-    if (["weekly", "occasional", "mentor", "field", "remote", "community"].includes(a)) score.volunteer += 2;
-    if (["monthly", "financial", "fundraise", "individual"].includes(a)) score.donor += 2;
-    if (["org", "corporate", "strategic", "scale", "skills", "systemic"].includes(a)) score.partner += 2;
-  });
-  const top = Object.entries(score).sort((a, b) => b[1] - a[1])[0][0];
-
-  if (top === "volunteer") {
-    return {
-      title: "You're a Changemaker Volunteer",
-      subtitle: "Your hands, your time, your heart — that's where transformation begins.",
-      icon: Users,
-      color: "from-rose-500 via-pink-500 to-fuchsia-500",
-      description:
-        "You thrive when you're directly in community. Join our field teams, mentorship networks, or digital volunteer corps. Even a few hours can redirect a life.",
-      actions: [
-        { label: "Apply as volunteer", href: "#contact", variant: "primary" },
-        { label: "See programs", href: "#programs", variant: "secondary" },
-      ],
-    };
-  }
-  if (top === "donor") {
-    return {
-      title: "You're an Impact Supporter",
-      subtitle: "Your generosity fuels scholarships, clinics, and safe homes.",
-      icon: Heart,
-      color: "from-amber-500 via-orange-500 to-rose-500",
-      description:
-        "Every gift — monthly or one-time — goes directly to communities. 92¢ of every dollar reaches the field. You can sponsor a child, fund a well, or back a program.",
-      actions: [
-        { label: "Support our work", href: "#contact", variant: "primary" },
-        { label: "See impact", href: "#impact", variant: "secondary" },
-      ],
-    };
-  }
-  return {
-    title: "You're a Strategic Partner",
-    subtitle: "Let's scale impact together through institutional collaboration.",
-    icon: Briefcase,
-    color: "from-indigo-500 via-violet-500 to-fuchsia-500",
-    description:
-      "Corporations, foundations, and institutions: co-design programs, CSR initiatives, and advocacy campaigns with measurable outcomes and transparent reporting.",
-    actions: [
-      { label: "Start a partnership", href: "#contact", variant: "primary" },
-      { label: "Read our story", href: "#mission", variant: "secondary" },
-    ],
-  };
+  route: string;
+  actions: { label: string; desc: string; cta: string; href: string }[];
+  color: string;
 }
 
+const RESULTS: Record<Personality, ResultType> = {
+  advocate: {
+    title: "The Advocate",
+    icon: Megaphone,
+    tagline: "Your voice is your superpower.",
+    description: "You move people. You mobilize, amplify, and turn quiet issues into public conversations. EBUWACI's advocacy campaigns need voices like yours — locally, nationally, and online.",
+    route: "Volunteer / Mobilize",
+    color: "from-violet-500 to-fuchsia-500",
+    actions: [
+      { label: "Join our Advocacy Cohort", desc: "Quarterly campaign sprints with training", cta: "Apply now", href: "#contact" },
+      { label: "Share your story", desc: "Featured in our Voices of Equity series", cta: "Submit story", href: "#contact" },
+      { label: "Become a community organizer", desc: "Lead a local listening circle", cta: "Get started", href: "#contact" },
+    ],
+  },
+  supporter: {
+    title: "The Supporter",
+    icon: Heart,
+    tagline: "Resources meet impact through you.",
+    description: "You understand that money is movement. Whether you give monthly, fundraise, or rally your network — you make our work possible. Every shilling, every share, every introduction matters.",
+    route: "Donate / Support",
+    color: "from-pink-500 to-rose-500",
+    actions: [
+      { label: "Monthly giving circle", desc: "Sustain our policy work year-round", cta: "Donate", href: "#contact" },
+      { label: "Fundraise for EBUWACI", desc: "Birthdays, runs, events — your way", cta: "Start", href: "#contact" },
+      { label: "In-kind & skills support", desc: "Pro-bono services welcome", cta: "Offer", href: "#contact" },
+    ],
+  },
+  partner: {
+    title: "The Builder",
+    icon: Briefcase,
+    tagline: "You don't just support — you co-create.",
+    description: "You bring expertise, networks, or capacity that compounds our impact. From corporates to fellow NGOs, partners shape our strategy and help us scale what works.",
+    route: "Partner / Collaborate",
+    color: "from-cyan-500 to-blue-500",
+    actions: [
+      { label: "Institutional partnership", desc: "Multi-year strategic collaboration", cta: "Talk to us", href: "#contact" },
+      { label: "Technical advisory", desc: "Lend your skills to specific programs", cta: "Propose", href: "#contact" },
+      { label: "Coalition membership", desc: "Join 40+ aligned organizations", cta: "Join", href: "#contact" },
+    ],
+  },
+  learner: {
+    title: "The Explorer",
+    icon: Sparkles,
+    tagline: "Curiosity is the first step of change.",
+    description: "You're not sure where you fit yet — and that's powerful. Start by learning how budgets shape lives, then find your moment. We'll meet you where you are.",
+    route: "Learn / Engage",
+    color: "from-amber-500 to-orange-500",
+    actions: [
+      { label: "Newsletter & Briefs", desc: "Monthly budget breakdowns, no jargon", cta: "Subscribe", href: "#contact" },
+      { label: "Budget Literacy 101", desc: "Free 4-week email course", cta: "Enroll", href: "#contact" },
+      { label: "Visit our Data Lab", desc: "Explore public dashboards", cta: "Explore", href: "#contact" },
+    ],
+  },
+};
+
 function Confetti() {
-  const pieces = Array.from({ length: 40 });
-  const colors = ["#6366f1", "#a855f7", "#ec4899", "#f59e0b", "#10b981"];
+  const pieces = useMemo(() => Array.from({ length: 28 }, (_, i) => ({
+    id: i,
+    x: Math.random() * 100,
+    delay: Math.random() * 0.4,
+    duration: 1.4 + Math.random() * 1.2,
+    color: ["#a78bfa", "#22d3ee", "#f472b6", "#fbbf24", "#34d399"][i % 5],
+    rot: Math.random() * 360,
+  })), []);
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
-      {pieces.map((_, i) => (
-        <motion.div
-          key={i}
-          initial={{ y: -20, x: "50%", opacity: 1, rotate: 0 }}
-          animate={{
-            y: "110vh",
-            x: `${Math.random() * 100}%`,
-            rotate: Math.random() * 720,
-            opacity: [1, 1, 0],
-          }}
-          transition={{ duration: 3 + Math.random() * 2, delay: Math.random() * 0.8, ease: "easeIn" }}
-          style={{
-            position: "absolute",
-            top: 0,
-            left: `${Math.random() * 100}%`,
-            width: 8,
-            height: 14,
-            background: colors[i % colors.length],
-            borderRadius: 2,
-          }}
+    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {pieces.map(p => (
+        <motion.span
+          key={p.id}
+          initial={{ y: -20, opacity: 1, rotate: 0 }}
+          animate={{ y: 200, opacity: 0, rotate: p.rot + 720, x: p.x - 50 }}
+          transition={{ duration: p.duration, delay: p.delay, ease: "easeIn" }}
+          className="absolute top-0 left-1/2 h-2 w-1.5 rounded-sm"
+          style={{ background: p.color, boxShadow: `0 0 8px ${p.color}` }}
         />
       ))}
     </div>
   );
 }
 
-export default function Quiz() {
-  const [step, setStep] = useState(-1);
-  const [answers, setAnswers] = useState<string[]>([]);
+export function Quiz() {
+  const reduce = useReducedMotion();
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<Record<number, string>>({});
   const [done, setDone] = useState(false);
+  const [direction, setDirection] = useState(1);
 
-  const start = () => setStep(0);
-  const restart = () => {
-    setStep(-1);
-    setAnswers([]);
-    setDone(false);
+  const total = QUESTIONS.length;
+  const progress = done ? 100 : ((step) / total) * 100;
+  const current = QUESTIONS[step];
+  const selected = answers[step];
+
+  const result = useMemo<Personality>(() => {
+    const scores: Record<Personality, number> = { advocate: 0, supporter: 0, partner: 0, learner: 0 };
+    QUESTIONS.forEach((q, qi) => {
+      const ans = q.options.find(o => o.id === answers[qi]);
+      if (ans) (Object.keys(ans.score) as Personality[]).forEach(k => { scores[k] += ans.score[k]; });
+    });
+    return (Object.keys(scores) as Personality[]).reduce((a, b) => scores[a] > scores[b] ? a : b);
+  }, [answers]);
+
+  const handleSelect = (id: string) => {
+    setAnswers(a => ({ ...a, [step]: id }));
   };
 
-  const select = (value: string) => {
-    const next = [...answers, value];
-    setAnswers(next);
-    if (next.length === questions.length) {
-      setDone(true);
-    } else {
-      setStep(step + 1);
-    }
+  const next = () => {
+    setDirection(1);
+    if (step < total - 1) setStep(s => s + 1);
+    else setDone(true);
   };
-
   const back = () => {
-    if (step > 0) {
-      setStep(step - 1);
-      setAnswers(answers.slice(0, -1));
-    }
+    setDirection(-1);
+    if (done) setDone(false);
+    else if (step > 0) setStep(s => s - 1);
   };
+  const reset = () => { setAnswers({}); setStep(0); setDone(false); };
 
-  const progress = step === -1 ? 0 : done ? 100 : ((step + 1) / questions.length) * 100;
-  const result = done ? getResult(answers) : null;
+  const variants = {
+    enter: (d: number) => ({ x: d > 0 ? 60 : -60, opacity: 0 }),
+    center: { x: 0, opacity: 1 },
+    exit: (d: number) => ({ x: d > 0 ? -60 : 60, opacity: 0 }),
+  };
 
   return (
-    <section id="quiz" className="relative py-24 md:py-32 px-4">
-      <div className="max-w-4xl mx-auto">
-        <Reveal>
-          <div className="text-center mb-12">
-            <span className="text-xs font-bold tracking-[0.3em] uppercase text-indigo-600 dark:text-indigo-400">
-              Find Your Path
-            </span>
-            <h2 className="mt-4 text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] text-slate-900 dark:text-white">
-              How will <span className="gradient-text">you</span> join?
+    <section id="quiz" className="relative py-32 px-6 overflow-hidden">
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-500/30 to-transparent" />
+      <div className="absolute inset-0 dot-bg opacity-30 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
+
+      <div className="max-w-5xl mx-auto relative">
+        <div className="text-center max-w-2xl mx-auto">
+          <Reveal>
+            <div className="inline-flex items-center gap-2 glass-card !rounded-full px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              <Sparkles className="h-3 w-3 text-violet-400" /> Interactive
+            </div>
+          </Reveal>
+          <Reveal delay={0.1}>
+            <h2 className="mt-6 text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-balance">
+              Find your <span className="gradient-text-static">role in the movement.</span>
             </h2>
-            <p className="mt-6 text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
-              Take our 60-second quiz and discover the role that matches your
-              values, skills, and lifestyle.
+          </Reveal>
+          <Reveal delay={0.2}>
+            <p className="mt-6 text-lg text-[var(--text-muted)] leading-relaxed text-pretty">
+              A 60-second quiz to match your strengths with the part of our work where you'll have the most impact.
             </p>
-          </div>
-        </Reveal>
+          </Reveal>
+        </div>
 
-        <motion.div
-          layout
-          className="glass-strong rounded-[2rem] p-8 md:p-12 relative overflow-hidden min-h-[480px] flex flex-col"
-        >
-          {/* Progress bar */}
-          <div className="h-1 bg-slate-200 dark:bg-slate-700/40 rounded-full overflow-hidden mb-8">
-            <motion.div
-              className="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500"
-              initial={{ width: 0 }}
-              animate={{ width: `${progress}%` }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            />
-          </div>
-
-          <AnimatePresence mode="wait">
-            {/* Start screen */}
-            {step === -1 && !done && (
+        <Reveal delay={0.3}>
+          <GlassCard className="!p-0 mt-14 overflow-hidden">
+            <div className="relative h-1 bg-white/5">
               <motion.div
-                key="start"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.4 }}
-                className="flex-1 flex flex-col items-center justify-center text-center"
-              >
-                <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 flex items-center justify-center shadow-2xl shadow-indigo-500/30 mb-6">
-                  <Sparkles className="w-9 h-9 text-white" />
-                </div>
-                <h3 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mb-3">
-                  Ready to discover your impact?
-                </h3>
-                <p className="text-slate-600 dark:text-slate-300 mb-8 max-w-md">
-                  Four simple questions. One personalized recommendation.
-                </p>
-                <button
-                  onClick={start}
-                  className="px-8 py-4 rounded-full bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white font-semibold shadow-xl shadow-indigo-500/30 hover:shadow-2xl hover:shadow-fuchsia-500/40 hover:scale-[1.03] transition-all flex items-center gap-2"
-                >
-                  Start the Quiz
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </motion.div>
-            )}
-
-            {/* Question screen */}
-            {step >= 0 && !done && (
-              <motion.div
-                key={step}
-                initial={{ opacity: 0, x: 40 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -40 }}
-                transition={{ duration: 0.4 }}
-                className="flex-1 flex flex-col"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold tracking-widest uppercase text-indigo-600 dark:text-indigo-400">
-                    Question {step + 1} of {questions.length}
-                  </span>
-                  {step > 0 && (
-                    <button
-                      onClick={back}
-                      className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1 transition-colors"
-                    >
-                      <ArrowLeft className="w-3 h-3" />
-                      Back
-                    </button>
-                  )}
-                </div>
-                <h3 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mb-8">
-                  {questions[step].q}
-                </h3>
-                <div className="grid gap-3 flex-1">
-                  {questions[step].options.map((o, i) => (
-                    <motion.button
-                      key={i}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.06 }}
-                      whileHover={{ scale: 1.01, x: 4 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={() => select(o.value)}
-                      className="group text-left p-5 rounded-2xl bg-white/60 dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:border-indigo-400 dark:hover:border-indigo-400 hover:bg-white dark:hover:bg-white/10 transition-all flex items-center justify-between"
-                    >
-                      <span className="font-medium text-slate-800 dark:text-slate-100">
-                        {o.label}
-                      </span>
-                      <span className="text-indigo-500 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all">
-                        <ArrowRight className="w-4 h-4" />
-                      </span>
-                    </motion.button>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-
-            {/* Result screen */}
-            {done && result && (
-              <motion.div
-                key="result"
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
+                className="absolute inset-y-0 left-0 bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-400"
+                animate={{ width: `${progress}%` }}
                 transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                className="flex-1 flex flex-col items-center justify-center text-center relative"
-              >
-                <Confetti />
-                <motion.div
-                  initial={{ scale: 0, rotate: -180 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={{ delay: 0.2, type: "spring", stiffness: 200, damping: 15 }}
-                  className={`w-24 h-24 rounded-3xl bg-gradient-to-br ${result.color} flex items-center justify-center shadow-2xl mb-6 relative`}
-                >
-                  <div className="absolute inset-0 rounded-3xl animate-ping bg-gradient-to-br from-indigo-500/30 to-fuchsia-500/30" />
-                  <result.icon className="w-10 h-10 text-white relative" />
-                </motion.div>
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4 }}
-                >
-                  <div className="flex items-center gap-2 justify-center mb-3">
-                    <Check className="w-4 h-4 text-emerald-500" />
-                    <span className="text-xs font-bold tracking-widest uppercase text-emerald-600 dark:text-emerald-400">
-                      Your personalized match
-                    </span>
-                  </div>
-                  <h3 className={`text-3xl md:text-4xl font-black gradient-text mb-3`}>
-                    {result.title}
-                  </h3>
-                  <p className="text-lg text-slate-700 dark:text-slate-200 font-medium mb-4">
-                    {result.subtitle}
-                  </p>
-                  <p className="text-slate-600 dark:text-slate-300 max-w-xl mx-auto mb-8 leading-relaxed">
-                    {result.description}
-                  </p>
-                  <div className="flex flex-wrap items-center justify-center gap-3">
-                    {result.actions.map((a, i) => (
-                      <a
-                        key={i}
-                        href={a.href}
-                        className={
-                          a.variant === "primary"
-                            ? "px-6 py-3 rounded-full bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white font-semibold shadow-lg shadow-indigo-500/30 hover:scale-[1.03] transition-all"
-                            : "px-6 py-3 rounded-full glass-strong font-semibold text-slate-800 dark:text-white hover:scale-[1.03] transition-all"
-                        }
+              />
+            </div>
+
+            <div className="p-6 sm:p-10 md:p-14 min-h-[460px] relative">
+              <AnimatePresence mode="wait" custom={direction}>
+                {!done ? (
+                  <motion.div
+                    key={step}
+                    custom={direction}
+                    variants={reduce ? undefined : variants}
+                    initial={reduce ? { opacity: 0 } : "enter"}
+                    animate="center"
+                    exit={reduce ? { opacity: 0 } : "exit"}
+                    transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    <div className="flex items-center gap-3 text-xs text-[var(--text-muted)]">
+                      <span className="font-mono">{String(step + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}</span>
+                      <span className="h-1 w-1 rounded-full bg-current opacity-40" />
+                      <span className="uppercase tracking-widest">Question</span>
+                    </div>
+                    <h3 className="mt-4 text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-balance">
+                      {current.q}
+                    </h3>
+                    <p className="mt-2 text-[var(--text-muted)]">{current.subtitle}</p>
+
+                    <div className="mt-8 grid sm:grid-cols-2 gap-3">
+                      {current.options.map((opt) => {
+                        const isSel = selected === opt.id;
+                        return (
+                          <motion.button
+                            key={opt.id}
+                            onClick={() => handleSelect(opt.id)}
+                            whileHover={{ y: -2, scale: 1.01 }}
+                            whileTap={{ scale: 0.98 }}
+                            className={`relative text-left p-5 rounded-2xl border transition-all duration-300 ${
+                              isSel
+                                ? "border-violet-400/60 bg-violet-500/10 shadow-[0_0_30px_-5px_rgba(167,139,250,0.5)]"
+                                : "border-[var(--border)] hover:border-violet-400/30 bg-white/[0.02]"
+                            }`}
+                          >
+                            <div className="flex items-start gap-3">
+                              <span className="text-2xl">{opt.icon}</span>
+                              <div className="flex-1 min-w-0">
+                                <div className="font-semibold tracking-tight">{opt.label}</div>
+                                {opt.desc && <div className="text-xs text-[var(--text-muted)] mt-0.5">{opt.desc}</div>}
+                              </div>
+                              {isSel && (
+                                <motion.div
+                                  initial={{ scale: 0 }}
+                                  animate={{ scale: 1 }}
+                                  className="h-6 w-6 rounded-full bg-gradient-to-br from-violet-500 to-cyan-500 grid place-items-center"
+                                >
+                                  <Check className="h-3 w-3 text-white" />
+                                </motion.div>
+                              )}
+                            </div>
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="result"
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                    className="relative"
+                  >
+                    <Confetti />
+                    <div className="text-center">
+                      <motion.div
+                        initial={{ scale: 0, rotate: -180 }}
+                        animate={{ scale: 1, rotate: 0 }}
+                        transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+                        className={`mx-auto h-20 w-20 rounded-3xl bg-gradient-to-br ${RESULTS[result].color} grid place-items-center shadow-2xl`}
                       >
-                        {a.label} →
-                      </a>
-                    ))}
-                    <button
-                      onClick={restart}
-                      className="px-4 py-3 rounded-full text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors flex items-center gap-1"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                      Retake
-                    </button>
-                  </div>
-                </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
+                        <PartyPopper className="h-9 w-9 text-white" />
+                      </motion.div>
+                      <div className="mt-6 text-xs uppercase tracking-widest text-[var(--text-muted)]">You are</div>
+                      <h3 className="mt-2 text-4xl sm:text-5xl font-bold tracking-tight">
+                        {RESULTS[result].title.split(" ").map((w, i) => (
+                          <motion.span
+                            key={i}
+                            initial={{ y: 20, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            transition={{ delay: 0.3 + i * 0.08 }}
+                            className="inline-block mr-2"
+                          >
+                            {i === 1 ? <span className="gradient-text-static">{w}</span> : w}
+                          </motion.span>
+                        ))}
+                      </h3>
+                      <p className="mt-3 text-lg text-[var(--text-muted)] italic font-serif">{RESULTS[result].tagline}</p>
+                      <p className="mt-6 max-w-xl mx-auto text-[var(--text-muted)] leading-relaxed">
+                        {RESULTS[result].description}
+                      </p>
+                    </div>
+
+                    <div className="mt-10">
+                      <div className="text-xs uppercase tracking-widest text-[var(--text-muted)] mb-4 text-center">
+                        Your recommended path: <span className="text-[var(--text)] font-semibold">{RESULTS[result].route}</span>
+                      </div>
+                      <div className="grid md:grid-cols-3 gap-3">
+                        {RESULTS[result].actions.map((a, i) => (
+                          <motion.a
+                            key={i}
+                            href={a.href}
+                            initial={{ y: 20, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            transition={{ delay: 0.6 + i * 0.1 }}
+                            className="glass-card !p-5 group block hover:border-violet-400/40"
+                          >
+                            <div className="font-semibold tracking-tight text-sm">{a.label}</div>
+                            <div className="text-xs text-[var(--text-muted)] mt-1.5 leading-relaxed">{a.desc}</div>
+                            <div className="mt-3 text-xs font-semibold inline-flex items-center gap-1 gradient-text-static group-hover:gap-2 transition-all">
+                              {a.cta} <ArrowRight className="h-3 w-3" />
+                            </div>
+                          </motion.a>
+                        ))}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <div className="px-6 sm:px-10 md:px-14 pb-6 sm:pb-10 flex items-center justify-between gap-3">
+              <button
+                onClick={back}
+                disabled={step === 0 && !done}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-30 disabled:pointer-events-none transition"
+              >
+                <ArrowLeft className="h-4 w-4" /> Back
+              </button>
+              <div className="flex items-center gap-3">
+                {done && (
+                  <button onClick={reset} className="text-sm text-[var(--text-muted)] hover:text-[var(--text)] inline-flex items-center gap-1.5 transition">
+                    <RotateCcw className="h-3.5 w-3.5" /> Retake
+                  </button>
+                )}
+                {!done && (
+                  <button
+                    onClick={next}
+                    disabled={!selected}
+                    className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-br from-violet-600 via-fuchsia-600 to-cyan-500 px-6 py-3 text-sm font-semibold text-white shadow-lg disabled:opacity-40 disabled:pointer-events-none transition-all hover:shadow-[0_0_40px_-5px_rgba(167,139,250,0.6)]"
+                  >
+                    {step === total - 1 ? "See my result" : "Continue"}
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </GlassCard>
+        </Reveal>
       </div>
     </section>
   );

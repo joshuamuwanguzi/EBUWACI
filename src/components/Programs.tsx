@@ -1,91 +1,80 @@
-import { motion } from "framer-motion";
-import { BookOpen, Droplet, Briefcase, HeartHandshake, Shield, Stethoscope, Sprout, Users } from "lucide-react";
-import { Reveal, Stagger, StaggerItem } from "./ui";
-import { useProgram, programsData } from "./ProgramModal";
+import { ArrowUpRight } from "lucide-react";
+import { Reveal, Stagger } from "../hooks/useReveal";
+import { GlassCard } from "./ui/Glass";
+import { useEngagement } from "../hooks/useEngagement";
+import { PROGRAMS_DETAIL } from "./ProgramModal";
 
-const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-  BookOpen,
-  Droplet,
-  Briefcase,
-  HeartHandshake,
-  Shield,
-  Stethoscope,
-  Sprout,
-  Users,
-};
+const PROGRAM_IDS = ["gender-budgeting", "youth-academy", "voice-network", "fiscal-lab", "child-investment", "data-transparency"];
 
-const programs = programsData.map((p, i) => {
-  const iconKeys = ["BookOpen", "HeartHandshake", "Shield", "Stethoscope", "Droplet", "Sprout", "Briefcase", "Users"];
+const PROGRAMS = PROGRAM_IDS.map((id) => {
+  const d = PROGRAMS_DETAIL.find(p => p.id === id)!;
   return {
-    ...p,
-    icon: iconMap[iconKeys[i]],
-    desc: p.short,
-    stat: p.impact.split(";")[0].split(".")[0],
+    id: d.id,
+    icon: d.icon,
+    title: d.title,
+    tag: d.tag,
+    desc: d.desc,
+    accent: d.color,
+    stats: d.stats,
   };
 });
 
-export default function Programs() {
-  const { openProgram } = useProgram();
-
+export function Programs() {
+  const { openProgram } = useEngagement();
   return (
-    <section id="programs" className="relative py-24 md:py-32 px-4">
+    <section id="programs" className="relative py-32 px-6">
       <div className="max-w-7xl mx-auto">
-        <Reveal>
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-xs font-bold tracking-[0.3em] uppercase text-indigo-600 dark:text-indigo-400">
-              What We Do
-            </span>
-            <h2 className="mt-4 text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] text-slate-900 dark:text-white">
-              Programs that create
-              <br />
-              <span className="gradient-text">lasting change</span>
+        <div className="max-w-3xl">
+          <Reveal>
+            <div className="inline-flex items-center gap-2 glass-card !rounded-full px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-500" /> What We Do
+            </div>
+          </Reveal>
+          <Reveal delay={0.1}>
+            <h2 className="mt-6 text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-balance">
+              Six programs. <span className="font-serif italic font-light text-[var(--text-muted)]">One mission.</span>
             </h2>
-            <p className="mt-6 text-lg text-slate-600 dark:text-slate-300">
-              Eight interconnected initiatives — click any card to explore the
-              story, goals, and join the program.
+          </Reveal>
+          <Reveal delay={0.2}>
+            <p className="mt-6 text-lg text-[var(--text-muted)] leading-relaxed text-pretty">
+              We work across policy, community, and research to ensure public resources flow
+              where they are needed most — and that those closest to the problem lead the solution.
             </p>
-          </div>
-        </Reveal>
+          </Reveal>
+        </div>
 
-        <Stagger className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
-          {programs.map((p, i) => {
-            const Icon = p.icon;
-            return (
-              <StaggerItem key={p.id}>
-                <motion.button
-                  onClick={() => openProgram(programsData[i])}
-                  whileHover={{ y: -8, scale: 1.02 }}
-                  transition={{ type: "spring", stiffness: 260, damping: 22 }}
-                  className="glass-strong rounded-3xl p-6 h-full relative overflow-hidden group cursor-pointer text-left w-full"
-                >
-                  <div className={`absolute inset-0 bg-gradient-to-br ${p.color} opacity-0 group-hover:opacity-[0.08] transition-opacity duration-500`} />
-                  <div className={`absolute -top-20 -right-20 w-40 h-40 bg-gradient-to-br ${p.color} opacity-20 rounded-full blur-3xl group-hover:opacity-40 transition-opacity`} />
-                  <div className="relative">
-                    <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${p.color} flex items-center justify-center shadow-lg mb-4`}>
-                      <Icon className="w-5 h-5 text-white" />
-                    </div>
-                    <div className="text-[10px] font-bold tracking-[0.2em] uppercase text-slate-500 dark:text-slate-400 mb-2">
-                      {p.tag}
-                    </div>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-3 leading-snug">
-                      {p.title}
-                    </h3>
-                    <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
-                      {p.desc}
-                    </p>
-                    <div className="pt-4 border-t border-slate-200/60 dark:border-white/10 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        {p.stat}
-                      </span>
-                      <span className="text-indigo-600 dark:text-indigo-400 group-hover:translate-x-1 transition-transform">
-                        →
-                      </span>
-                    </div>
+        <Stagger className="mt-16 grid md:grid-cols-2 lg:grid-cols-3 gap-5" stagger={0.08}>
+          {PROGRAMS.map((p, i) => (
+            <button
+              key={i}
+              onClick={() => openProgram(p.id)}
+              className="text-left group"
+              aria-label={`Learn more about ${p.title}`}
+            >
+              <GlassCard tilt className="relative !p-7 h-full flex flex-col cursor-pointer">
+                <div className={`absolute inset-x-0 top-0 h-px bg-gradient-to-r ${p.accent} opacity-60`} />
+                <div className="flex items-start justify-between">
+                  <div className={`h-12 w-12 grid place-items-center rounded-2xl bg-gradient-to-br ${p.accent} shadow-lg`}>
+                    <p.icon className="h-5 w-5 text-white" />
                   </div>
-                </motion.button>
-              </StaggerItem>
-            );
-          })}
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-subtle)]">{p.tag}</span>
+                </div>
+                <h3 className="mt-6 text-xl font-semibold tracking-tight">{p.title}</h3>
+                <p className="mt-3 text-sm text-[var(--text-muted)] leading-relaxed flex-1">{p.desc}</p>
+                <div className="mt-5 pt-5 border-t border-[var(--border)] space-y-1.5">
+                  {p.stats.map((s, j) => (
+                    <div key={j} className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                      <span className="h-1 w-1 rounded-full bg-gradient-to-r from-violet-400 to-cyan-400" />
+                      {s}
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold gradient-text-static opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity">
+                  View program <ArrowUpRight className="h-3.5 w-3.5" />
+                </div>
+              </GlassCard>
+            </button>
+          ))}
         </Stagger>
       </div>
     </section>

@@ -1,174 +1,155 @@
-import { motion } from "framer-motion";
-import { Quote, ChevronLeft, ChevronRight } from "lucide-react";
-import { useRef, useState } from "react";
-import { useScroll, useTransform } from "framer-motion";
-import { Reveal } from "./ui";
-import { useQuestionnaire } from "./QuestionnaireProvider";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Quote, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { Reveal } from "../hooks/useReveal";
+import { GlassCard } from "./ui/Glass";
 
-const stories = [
+const STORIES = [
   {
-    name: "Amina K.",
-    role: "Scholarship Recipient · Nigeria",
-    initials: "AK",
-    color: "from-rose-400 to-pink-500",
-    quote:
-      "I was about to drop out of school at 14. EBUWACI's scholarship gave me a future. Today, I'm studying medicine and mentoring other girls in my village.",
+    name: "Achieng Otieno",
+    role: "Mother & Community Organizer",
+    location: "Kampala, Uganda",
+    quote: "Before EBUWACI came to our district, I didn't know what a 'budget' was. Now I sit on the local planning committee, and our women asked for water — and we got it. The first 20,000-litre tank. That changed everything.",
+    impact: "Led a 60-woman listening circle that secured clean water access for 3 villages.",
+    color: "from-violet-500 to-fuchsia-500",
   },
   {
-    name: "Grace M.",
-    role: "Microfinance Beneficiary · Uganda",
-    initials: "GM",
-    color: "from-indigo-400 to-violet-500",
-    quote:
-      "With a small loan and training, I started a tailoring business. Now I employ three women from my community. We're not waiting for rescue — we're rescuing each other.",
+    name: "David Ssemanda",
+    role: "Youth Fellow, Class of 2024",
+    location: "Gulu District",
+    quote: "I was 19 and angry about the state of our schools. The Youth Academy taught me how to read a budget. I wrote a brief. The district allocated 200 million shillings more for primary school feeding. I cried when I read the line item.",
+    impact: "Authored a budget brief that redirected 200M UGX to school feeding programs.",
+    color: "from-cyan-500 to-blue-500",
   },
   {
-    name: "David & Family",
-    role: "Clean Water Recipient · Kenya",
-    initials: "DF",
-    color: "from-cyan-400 to-blue-500",
-    quote:
-      "My daughters used to walk 6 kilometers for water every morning. The borehole changed everything — they now go to school instead. It is life itself.",
+    name: "Hon. Beatrice Amongi",
+    role: "District Councillor",
+    location: "Lira District",
+    quote: "EBUWACI's audit was the first time our budget was read back to us by the people it was meant to serve. It changed how I read proposals. It changed how I vote. I am a more accountable leader because of it.",
+    impact: "Sponsoring a new gender-responsive budgeting ordinance for the district council.",
+    color: "from-pink-500 to-rose-500",
   },
   {
-    name: "Esther O.",
-    role: "Community Health Volunteer · Ghana",
-    initials: "EO",
-    color: "from-amber-400 to-orange-500",
-    quote:
-      "EBUWACI trained me in maternal health. In two years, our village has seen no deaths during childbirth. That's a miracle we built together.",
+    name: "Grace Nakimuli",
+    role: "Teacher & Advocate",
+    location: "Mbale",
+    quote: "I used to think advocacy was for lawyers in Kampala. Then I attended a budget literacy session in a church hall. Now I run trainings for fellow teachers. We are the budget. We are the people it serves.",
+    impact: "Trained 80+ teachers in budget literacy across 4 schools.",
+    color: "from-emerald-500 to-teal-500",
   },
 ];
 
-export default function Stories() {
-  const [idx, setIdx] = useState(0);
-  const ref = useRef<HTMLDivElement>(null);
-  const { openQuestionnaire } = useQuestionnaire();
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start end", "end start"],
-  });
-  const x = useTransform(scrollYProgress, [0, 1], [100, -100]);
-
-  const next = () => setIdx((i) => (i + 1) % stories.length);
-  const prev = () => setIdx((i) => (i - 1 + stories.length) % stories.length);
+export function Stories() {
+  const [i, setI] = useState(0);
+  const s = STORIES[i];
+  const next = () => setI((i + 1) % STORIES.length);
+  const prev = () => setI((i - 1 + STORIES.length) % STORIES.length);
 
   return (
-    <section id="stories" ref={ref} className="relative py-24 md:py-32 px-4 overflow-hidden">
-      <div className="max-w-7xl mx-auto">
-        <Reveal>
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-xs font-bold tracking-[0.3em] uppercase text-indigo-600 dark:text-indigo-400">
-              Voices of Change
-            </span>
-            <h2 className="mt-4 text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] text-slate-900 dark:text-white">
-              Stories that move
-              <br />
-              <span className="gradient-text">mountains</span>
-            </h2>
-          </div>
-        </Reveal>
+    <section id="stories" className="relative py-32 px-6 overflow-hidden">
+      <div className="absolute inset-0 dot-bg opacity-20 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
 
-        <div className="grid lg:grid-cols-5 gap-8 items-center">
-          <motion.div
-            style={{ x }}
-            className="lg:col-span-2 text-8xl md:text-9xl opacity-10 font-black tracking-tighter text-slate-900 dark:text-white select-none"
-          >
-            STORIES
-          </motion.div>
-
-          <div className="lg:col-span-3">
-            <div className="relative glass-strong rounded-3xl p-8 md:p-12 min-h-[400px] flex flex-col justify-between overflow-hidden">
-              <div className="absolute -top-20 -left-20 w-80 h-80 bg-gradient-to-br from-indigo-400/20 via-fuchsia-400/10 to-transparent rounded-full blur-3xl" />
-
-              <Quote className="w-12 h-12 text-indigo-500/40 mb-6" />
-
-              <motion.p
-                key={idx}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6 }}
-                className="text-xl md:text-2xl font-medium text-slate-800 dark:text-slate-100 leading-snug italic relative z-10"
-              >
-                "{stories[idx].quote}"
-              </motion.p>
-
-              <motion.div
-                key={`author-${idx}`}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.15 }}
-                className="mt-8 flex items-center gap-4"
-              >
-                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${stories[idx].color} flex items-center justify-center text-white text-xl font-bold shadow-lg`}>
-                  {stories[idx].initials}
-                </div>
-                <div>
-                  <div className="font-bold text-slate-900 dark:text-white">
-                    {stories[idx].name}
-                  </div>
-                  <div className="text-sm text-slate-500 dark:text-slate-400">
-                    {stories[idx].role}
-                  </div>
-                </div>
-              </motion.div>
-            </div>
-
-            <div className="mt-6 flex items-center justify-between gap-4">
-              <div className="flex gap-2 flex-1">
-                {stories.map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setIdx(i)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      i === idx
-                        ? "w-8 bg-gradient-to-r from-indigo-500 to-fuchsia-500"
-                        : "w-1.5 bg-slate-300 dark:bg-slate-700"
-                    }`}
-                    aria-label={`Story ${i + 1}`}
-                  />
-                ))}
+      <div className="max-w-7xl mx-auto relative">
+        <div className="grid lg:grid-cols-12 gap-12 items-center">
+          <div className="lg:col-span-5">
+            <Reveal>
+              <div className="inline-flex items-center gap-2 glass-card !rounded-full px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                <Quote className="h-3 w-3 text-pink-400" /> Voices of Equity
               </div>
-              <div className="flex gap-2">
+            </Reveal>
+            <Reveal delay={0.1}>
+              <h2 className="mt-6 text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-balance">
+                Real people. <span className="font-serif italic font-light text-[var(--text-muted)]">Real budgets.</span>
+                <span className="block gradient-text-static mt-2">Real change.</span>
+              </h2>
+            </Reveal>
+            <Reveal delay={0.2}>
+              <p className="mt-6 text-lg text-[var(--text-muted)] leading-relaxed text-pretty">
+                Behind every budget line is a life. These are the voices of the people
+                we work alongside — and the change they are leading.
+              </p>
+            </Reveal>
+            <Reveal delay={0.3}>
+              <div className="mt-10 flex items-center gap-3">
                 <button
                   onClick={prev}
-                  className="w-11 h-11 rounded-full glass-strong flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-                  aria-label="Previous"
+                  className="h-12 w-12 grid place-items-center rounded-full glass-card !p-0 hover:scale-110 transition-transform"
+                  aria-label="Previous story"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="h-5 w-5" />
                 </button>
                 <button
                   onClick={next}
-                  className="w-11 h-11 rounded-full bg-gradient-to-br from-indigo-600 to-fuchsia-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30"
-                  aria-label="Next"
+                  className="h-12 w-12 grid place-items-center rounded-full glass-card !p-0 hover:scale-110 transition-transform"
+                  aria-label="Next story"
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="h-5 w-5" />
                 </button>
-              </div>
-            </div>
-
-            <motion.button
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              whileHover={{ scale: 1.02 }}
-              onClick={() => openQuestionnaire({ contextLabel: "Inspired by stories" })}
-              className="mt-6 w-full glass-strong rounded-2xl p-5 text-left group hover:border-indigo-400 transition-colors"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-bold tracking-widest uppercase text-indigo-600 dark:text-indigo-400 mb-1">
-                    Become the next story
-                  </div>
-                  <div className="text-slate-900 dark:text-white font-semibold">
-                    Your chapter starts with one step →
-                  </div>
+                <div className="ml-2 text-sm text-[var(--text-muted)] font-mono">
+                  {String(i + 1).padStart(2, "0")} <span className="opacity-50">/ {String(STORIES.length).padStart(2, "0")}</span>
                 </div>
-                <span className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 flex items-center justify-center text-white group-hover:translate-x-1 transition-transform">
-                  →
-                </span>
               </div>
-            </motion.button>
+            </Reveal>
+          </div>
+
+          <div className="lg:col-span-7">
+            <Reveal delay={0.2}>
+              <div className="relative">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 20, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -20, scale: 0.98 }}
+                    transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    <GlassCard className="!p-8 md:!p-12 relative">
+                      <Quote className={`absolute top-6 right-6 h-16 w-16 opacity-10 bg-gradient-to-br ${s.color} bg-clip-text`} style={{ color: "currentColor" }} />
+                      <div className={`inline-block text-xs uppercase tracking-widest bg-gradient-to-r ${s.color} bg-clip-text text-transparent font-bold`}>
+                        Featured Story
+                      </div>
+                      <blockquote className="mt-6 text-xl sm:text-2xl md:text-3xl font-medium leading-relaxed text-balance">
+                        "{s.quote}"
+                      </blockquote>
+                      <div className="mt-8 pt-6 border-t border-[var(--border)]">
+                        <div className="flex items-center gap-4">
+                          <div className={`h-14 w-14 rounded-2xl bg-gradient-to-br ${s.color} grid place-items-center text-white text-xl font-bold shadow-lg`}>
+                            {s.name.charAt(0)}
+                          </div>
+                          <div>
+                            <div className="font-semibold tracking-tight">{s.name}</div>
+                            <div className="text-sm text-[var(--text-muted)]">{s.role}</div>
+                            <div className="text-xs text-[var(--text-subtle)] flex items-center gap-1 mt-0.5">
+                              <MapPin className="h-3 w-3" /> {s.location}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="mt-5 glass-card !p-4 !rounded-xl">
+                          <div className="text-xs text-[var(--text-muted)] uppercase tracking-wider mb-1">Impact</div>
+                          <div className="text-sm font-medium">{s.impact}</div>
+                        </div>
+                      </div>
+                    </GlassCard>
+                  </motion.div>
+                </AnimatePresence>
+
+                {/* Pagination dots */}
+                <div className="mt-6 flex items-center justify-center gap-1.5">
+                  {STORIES.map((_, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setI(idx)}
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === i
+                          ? `w-8 bg-gradient-to-r ${s.color}`
+                          : "w-1.5 bg-white/20 hover:bg-white/40"
+                      }`}
+                      aria-label={`Go to story ${idx + 1}`}
+                    />
+                  ))}
+                </div>
+              </div>
+            </Reveal>
           </div>
         </div>
       </div>
